@@ -5,12 +5,18 @@ import type { Category } from '../types'
 export interface GridRenderOptions {
   totalWeeks: number
   weeksLived: number
+  categoryIndices?: number[]
+  categories?: Category[]
+  patternMode?: boolean
+  milestoneWeeks?: Set<number>
+  noteWeeks?: Set<number>
   selectedWeek?: number | null
   cellSize: number
   gap: number
   livedColor: string
   emptyColor: string
   currentColor: string
+  plannedOpacity?: number
 }
 
 /** @deprecated kept for old test compat */
@@ -39,6 +45,46 @@ export function getGridLayout(totalWeeks: number, cellSize: number, gap: number)
   return { width, height, rows }
 }
 
+function drawCategoryPattern(
+  context: CanvasRenderingContext2D,
+  categoryIndex: number,
+  x: number,
+  y: number,
+  cellSize: number,
+  isPast: boolean,
+): void {
+  if (cellSize < 5) return
+  context.save()
+  context.strokeStyle = isPast ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.24)'
+  context.lineWidth = Math.max(1, Math.floor(cellSize / 7))
+  context.beginPath()
+
+  switch (categoryIndex % 5) {
+    case 0:
+      context.moveTo(x + 1, y + cellSize - 2)
+      context.lineTo(x + cellSize - 2, y + 1)
+      break
+    case 1:
+      context.moveTo(x + 1, y + 1)
+      context.lineTo(x + cellSize - 2, y + cellSize - 2)
+      break
+    case 2:
+      context.moveTo(x + Math.floor(cellSize / 2), y + 1)
+      context.lineTo(x + Math.floor(cellSize / 2), y + cellSize - 2)
+      break
+    case 3:
+      context.moveTo(x + 1, y + Math.floor(cellSize / 2))
+      context.lineTo(x + cellSize - 2, y + Math.floor(cellSize / 2))
+      break
+    default:
+      context.rect(x + Math.floor(cellSize * 0.28), y + Math.floor(cellSize * 0.28), Math.max(2, Math.floor(cellSize * 0.44)), Math.max(2, Math.floor(cellSize * 0.44)))
+      break
+  }
+
+  context.stroke()
+  context.restore()
+}
+
 export function drawGridToContext(
   context: CanvasRenderingContext2D,
   options: GridRenderOptions,
@@ -47,11 +93,17 @@ export function drawGridToContext(
     totalWeeks,
     weeksLived,
     selectedWeek,
+    categoryIndices,
+    categories,
+    patternMode = false,
+    milestoneWeeks,
+    noteWeeks,
     cellSize,
     gap,
     livedColor,
     emptyColor,
     currentColor,
+    plannedOpacity = 0.35,
   } = options
 
   const layout = getGridLayout(totalWeeks, cellSize, gap)
@@ -66,9 +118,15 @@ export function drawGridToContext(
     const y = row * (cellSize + gap)
     const isPast = weekIndex < weeksLived
     const isCurrent = weekIndex === weeksLived
+    const categoryIndex = categoryIndices?.[weekIndex]
+    const category = typeof categoryIndex === 'number' ? categories?.[categoryIndex] : undefined
 
     if (isCurrent) {
       context.fillStyle = currentColor
+    } else if (category) {
+      context.fillStyle = isPast
+        ? category.color
+        : hexToRgba(category.color, plannedOpacity)
     } else if (isPast) {
       context.fillStyle = livedColor
     } else {
@@ -76,6 +134,28 @@ export function drawGridToContext(
     }
 
     context.fillRect(x, y, cellSize, cellSize)
+
+    if (category && !isCurrent && patternMode) {
+      drawCategoryPattern(context, categoryIndex ?? 0, x, y, cellSize, isPast)
+    }
+
+    if (noteWeeks?.has(weekIndex)) {
+      context.fillStyle = '#ffffff'
+      const mark = Math.max(2, Math.floor(cellSize / 3))
+      context.fillRect(x + cellSize - mark, y, mark, mark)
+    }
+
+    if (milestoneWeeks?.has(weekIndex)) {
+      context.fillStyle = currentColor
+      const mark = Math.max(2, Math.floor(cellSize / 3))
+      context.fillRect(x, y + cellSize - mark, mark, mark)
+    }
+
+    if (category && !isPast && !isCurrent) {
+      context.strokeStyle = hexToRgba('#ffffff', 0.14)
+      context.lineWidth = 1
+      context.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1)
+    }
 
     if (selectedWeek === weekIndex) {
       context.strokeStyle = '#ffffff'

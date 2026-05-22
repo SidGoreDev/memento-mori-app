@@ -1,6 +1,13 @@
 export interface AppState {
+  schemaVersion: 3
   birthDate: string
   lifeExpectancyYears: number
+  categories: Category[]
+  colorScheme: ColorScheme
+  patternMode: boolean
+  milestones: Milestone[]
+  notes: ReflectionNote[]
+  reminderEnabled: boolean
 }
 
 export interface DerivedMetrics {
@@ -13,7 +20,6 @@ export interface DerivedMetrics {
   gridCols: 52
 }
 
-/** @deprecated kept for backwards compat with old tests */
 export interface Category {
   id: string
   name: string
@@ -22,10 +28,20 @@ export interface Category {
   futurePercent: number
 }
 
-/** @deprecated kept for backwards compat with old tests */
 export type ColorScheme = 'obsidian' | 'paper' | 'midnight'
 
-/** @deprecated kept for backwards compat with old tests */
+export interface Milestone {
+  id: string
+  date: string
+  label: string
+  type: 'memory' | 'decision' | 'goal'
+}
+
+export interface ReflectionNote {
+  weekIndex: number
+  text: string
+}
+
 export interface AppInputState {
   birthDate: string
   lifeExpectancyYears: number

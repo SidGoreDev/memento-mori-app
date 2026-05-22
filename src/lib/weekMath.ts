@@ -54,3 +54,11 @@ export function getWeekDateRange(
     end: end.toISOString().slice(0, 10),
   }
 }
+
+export function getWeekIndexForDate(birthDateIso: string, dateIso: string): number | null {
+  if (!birthDateIso || !dateIso) return null
+  const birthDate = parseDateInput(birthDateIso)
+  const date = parseDateInput(dateIso)
+  const index = Math.floor((toUtcMidnightMs(date) - toUtcMidnightMs(birthDate)) / MS_PER_WEEK)
+  return Number.isFinite(index) && index >= 0 ? index : null
+}

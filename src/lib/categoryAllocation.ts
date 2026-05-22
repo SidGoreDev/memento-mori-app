@@ -14,7 +14,7 @@ export function buildSegmentCategoryIndices(
 
   const raw = percentages.map((value) => (value / 100) * totalWeeks)
   const base = raw.map(Math.floor)
-  let remainder = totalWeeks - base.reduce((acc, value) => acc + value, 0)
+  const remainder = totalWeeks - base.reduce((acc, value) => acc + value, 0)
 
   const byFraction: FractionRow[] = raw
     .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
