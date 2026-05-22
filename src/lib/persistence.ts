@@ -1,5 +1,5 @@
 import type { AppState } from '../types'
-import { LIFE_EXPECTANCY_MIN, LIFE_EXPECTANCY_MAX } from './defaults'
+import { normalizeAppState } from './appState'
 
 export const STORAGE_KEY = 'memento-mori-state'
 
@@ -11,16 +11,7 @@ export function loadStateFromStorage(): AppState | null {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw)
-    if (typeof parsed.birthDate !== 'string') return null
-    if (typeof parsed.lifeExpectancyYears !== 'number') return null
-    return {
-      birthDate: parsed.birthDate,
-      lifeExpectancyYears: Math.max(
-        LIFE_EXPECTANCY_MIN,
-        Math.min(LIFE_EXPECTANCY_MAX, parsed.lifeExpectancyYears),
-      ),
-    }
+    return normalizeAppState(JSON.parse(raw))
   } catch {
     return null
   }

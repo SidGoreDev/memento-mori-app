@@ -1,9 +1,7 @@
-import { LIFE_EXPECTANCY_MAX, LIFE_EXPECTANCY_MIN } from './defaults'
 import type { AppState } from '../types'
+import { normalizeAppState, toShareableState } from './appState'
 
-interface SharedStatePayload extends AppState {
-  schemaVersion: 2
-}
+export type SharedStatePayload = AppState
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
@@ -32,43 +30,20 @@ function fromBase64Url(base64Url: string): string {
   return pad ? `${base64}${'='.repeat(4 - pad)}` : base64
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value))
-}
-
 function parsePayload(raw: unknown): SharedStatePayload | null {
-  if (!raw || typeof raw !== 'object') return null
-  const payload = raw as Partial<SharedStatePayload>
-  if (payload.schemaVersion !== 2) return null
-  if (typeof payload.birthDate !== 'string') return null
-  if (
-    typeof payload.lifeExpectancyYears !== 'number' ||
-    Number.isNaN(payload.lifeExpectancyYears)
-  ) {
-    return null
-  }
-
-  return {
-    schemaVersion: 2,
-    birthDate: payload.birthDate,
-    lifeExpectancyYears: clamp(
-      payload.lifeExpectancyYears,
-      LIFE_EXPECTANCY_MIN,
-      LIFE_EXPECTANCY_MAX,
-    ),
-  }
+  return normalizeAppState(raw)
 }
 
 export function encodeStateToHash(state: AppState): string {
-  const payload: SharedStatePayload = { ...state, schemaVersion: 2 }
+  const payload: SharedStatePayload = toShareableState(normalizeAppState(state) ?? state)
   const json = JSON.stringify(payload)
   const bytes = new TextEncoder().encode(json)
-  return `v2.${toBase64Url(bytesToBase64(bytes))}`
+  return `v3.${toBase64Url(bytesToBase64(bytes))}`
 }
 
 export function decodeStateFromHash(hashValue: string): SharedStatePayload | null {
   const trimmed = hashValue.replace(/^#/, '')
-  if (!trimmed.startsWith('v2.')) return null
+  if (!trimmed.startsWith('v3.') && !trimmed.startsWith('v2.')) return null
   const encoded = trimmed.slice(3)
 
   try {

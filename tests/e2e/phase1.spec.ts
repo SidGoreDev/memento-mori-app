@@ -1,19 +1,31 @@
 import { expect, test } from '@playwright/test'
 
-test('phase 1 desktop flow renders grid and exports png', async ({ page }) => {
+test('desktop flow renders categorized grid, insights, and png export', async ({ page }) => {
   await page.goto('/')
 
   await page.getByTestId('birth-date-input').fill('1990-01-01')
+  await expect(page.getByTestId('allocation-total')).toContainText('Past total 100%')
   await page.getByTestId('render-grid-button').click()
 
   await expect(page.getByTestId('visualization-view')).toBeVisible()
   await expect(page.getByTestId('insights-panel')).toContainText('Weeks lived')
+  await expect(page.getByTestId('insights-panel')).toContainText('Work')
   await expect(page.getByTestId('memento-grid')).toBeVisible()
 
   const downloadPromise = page.waitForEvent('download')
   await page.getByTestId('export-png-button').click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toContain('memento-mori-')
+  expect(download.suggestedFilename()).toContain('.png')
+})
+
+test('category totals must be valid before rendering', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('birth-date-input').fill('1990-01-01')
+  await page.getByTestId('category-past-work').fill('30')
+
+  await expect(page.getByTestId('allocation-total')).toContainText('both must equal 100%')
+  await expect(page.getByTestId('render-grid-button')).toBeDisabled()
 })
 
 test.describe('mobile friendliness', () => {
